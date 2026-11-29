@@ -17,3 +17,6 @@ secrets-plain/
 # Local tooling output
 *.log
 .DS_Store
+
+# Dso202-keys
+dso202-keys/

@@ -264,7 +264,9 @@ argocd-server: v3.5.6
   Jsonnet Version: v0.22.0
 ```
 
-**Screenshot:** _Argo CD UI after sign-in as `admin` — to be added (`docs/screenshots/task2-argocd-ui.png`)._
+**Screenshot:** Argo CD v3.5.6 UI after sign-in as `admin`: all six Applications Synced and Healthy.
+
+![Argo CD UI after sign-in](screenshots/task2-argocd-ui.png)
 
 ---
 
@@ -369,7 +371,9 @@ The tracking id `root:argoproj.io/AppProject:argocd/dso202` and the `AppProject/
 `argocd app get root` show that `dso202` was created by the root Application; `platform` carries
 no tracking id because it was applied by hand. Answer Q1: README.md, section 6.
 
-**Screenshot:** _root Application resource tree — to be added (`docs/screenshots/task3-root-tree.png`)._
+**Screenshot:** the `root` Application tree: five child Applications and the `dso202` AppProject, all created from `argocd/` in Git.
+
+![root Application resource tree](screenshots/task3-root-tree.png)
 
 ---
 
@@ -991,7 +995,9 @@ the parent's health (the brief expected `Progressing`). `Progressing` does propa
 in the watch above, when the root went `Synced`/`Progressing` while `tasktracker-dev` rolled out.
 Answer Q3: README.md, section 6.
 
-**Screenshot:** _`tasktracker-dev` resource tree — to be added (`docs/screenshots/task5-dev-tree.png`)._
+**Screenshot:** `tasktracker-dev` Healthy and Synced to `main`: ConfigMaps, Services, ServiceAccounts, the two Deployments with their ReplicaSets and Pods, the database StatefulSet with `tasktracker-db-0`, and the PostSync `tasktracker-smoke-test` hook Job (anchor icon) whose Pod completed.
+
+![tasktracker-dev resource tree](screenshots/task5-dev-tree.png)
 
 ---
 
