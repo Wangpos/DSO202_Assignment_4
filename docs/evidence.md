@@ -1169,6 +1169,11 @@ the same second; the events show `Scaled up ... from 1 to 3` followed by `Scaled
 Explained by `syncPolicy.automated.selfHeal: true` in `tasktracker-dev` (principle 4, continuously
 reconciled).
 
+**Screenshot:** the drill repeated on 30 November at 05:07:23 and seen in the Argo CD UI (backend
+Deployment → Events). `spec.replicas` went back to 1 at 05:07:28, about 5 seconds later.
+
+![dev drift reverted by self-heal](screenshots/task8-drill1-selfheal.png)
+
 ### Drill 2 — drift in staging is reported, not reverted
 
 **Prediction:** staging has no `automated` block, so the 3 replicas stay; Argo CD still compares
