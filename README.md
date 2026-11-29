@@ -31,6 +31,16 @@ by Argo CD from `argocd/` (app-of-apps).
 
 Command output proving each task is in [docs/evidence.md](docs/evidence.md).
 
+> **Status (30 November 2026).** Tasks 1–6, 8 and 9 are complete, with command output
+> and screenshots in the evidence file. **Task 7 (release, faulty release, revert,
+> fix-forward, tags `v1.1.0` / `v1.2.0`) has not been performed**, because the `1.1`
+> images it depends on, `sarojsanyasi/dso202-frontend:1.1` and
+> `sarojsanyasi/dso202-backend:1.1`, have not been published. Docker Hub lists only `1.0`
+> for all three images (checked 29 and 30 November). The brief does not allow
+> substituting other images, so the instructor has been asked to publish them or give
+> permission for an alternative. Task 7 will be carried out through pull requests as
+> soon as one of the two happens. See *Task 7* in the evidence file.
+
 ### Layout
 
 ```
@@ -65,7 +75,7 @@ Inside the chart: database (0) → backend (1) → frontend (2) → PostSync smo
 | kind / node image | v0.32.0 / `kindest/node:v1.36.1` (pinned by digest) |
 | kubectl | v1.37.2 (client) |
 | Helm | v4.3.1 |
-| Task Tracker images | `sarojsanyasi/dso202-{frontend,backend,db}`, tags `1.0` / `1.1` only |
+| Task Tracker images | `sarojsanyasi/dso202-{frontend,backend,db}`, tags `1.0` / `1.1` only (`1.1` not yet published, see Status) |
 | Smoke-test image | `busybox:1.37` |
 
 `latest`, `stable`, `master` and `HEAD` are not used as a version anywhere.
@@ -220,9 +230,11 @@ parent's aggregated health; only `Progressing`, `Degraded` (and `Suspended`) chi
 states propagate. Synced ≠ Healthy is still visible there: `tasktracker-staging`
 was **OutOfSync** and **Missing**, and `tasktracker-dev` was Synced/Progressing.
 
-It can also be provoked deliberately: the faulty backend release in Task 7 makes
-`tasktracker-dev` Synced (the Deployment's image tag equals Git) but Degraded (the
-new Pod crash-loops and the rollout exceeds `progressDeadlineSeconds: 120`); and
+It can also be provoked deliberately. The faulty backend release in Task 7 is
+expected to make `tasktracker-dev` Synced (the Deployment's image tag equals Git) but
+Degraded (the new Pod never becomes ready and the rollout exceeds
+`progressDeadlineSeconds: 120`). Task 7 has not been run yet, so this case is not yet
+observed (see Status in section 1). And
 during Task 8 drill 4 the opposite case appeared — `tasktracker-dev` OutOfSync but
 Healthy, because the rejected sync left the running workloads untouched.
 

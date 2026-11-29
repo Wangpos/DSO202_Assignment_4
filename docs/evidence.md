@@ -1122,6 +1122,23 @@ Answer Q4: README.md, section 6.
 permitted (section 8). Task 7 (and the tags `v1.1.0`, `v1.2.0`) will be carried out with pull requests
 as soon as the `1.1` images are available.
 
+Checked again on 30 November 2026 at 05:24 (UTC+6) with the Docker Hub registry API, listing every
+tag of each repository:
+
+```text
+$ for r in frontend backend db; do curl -s "https://hub.docker.com/v2/repositories/sarojsanyasi/dso202-$r/tags?page_size=100" | <list names>; done
+sarojsanyasi/dso202-frontend  count=1 tags=1.0 (pushed 2026-08-18)
+sarojsanyasi/dso202-backend  count=1 tags=1.0 (pushed 2026-08-18)
+sarojsanyasi/dso202-db  count=1 tags=1.0 (pushed 2026-08-18)
+```
+
+The instructor has been asked to publish the `1.1` images or to allow an alternative (for example,
+self-built `1.1` images). The work that Task 7 needs is otherwise in place: dev follows `main`
+automatically, staging is promoted by moving its tag in `argocd/applications/tasktracker-staging.yaml`
+and pressing Sync, the backend has `progressDeadlineSeconds: 120` so a broken release turns the
+Application Degraded, and the rollout strategy (`maxUnavailable: 0`) keeps the old Pod serving while
+the new one fails.
+
 ---
 
 ## Task 8
