@@ -1650,3 +1650,8 @@ tasktracker-smoke-test-t9pkn            0/1     Completed   0          9h
 $ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:30080/api/tasks
 200
 ```
+
+**Screenshot:** the tags page of the submitted repository. `v1.0.0` points to commit `5f9760f`,
+the same revision Argo CD reports for `tasktracker-staging` ("Synced to v1.0.0 (5f9760f)").
+
+![v1.0.0 tag in DSO202_Assignment_4](screenshots/repo-tags.png)
