@@ -1230,6 +1230,12 @@ Application was OutOfSync and `argocd app diff` showed `replicas: 3` vs `1`; the
 1 replica. Explained by the manual sync policy of `tasktracker-staging`: comparison is continuous,
 application is gated by a person.
 
+**Screenshot:** the drill repeated on 30 November and seen in the UI (`tasktracker-staging` → App
+Diff, Compact diff). Live state on the left (`replicas: 3`), desired state from Git on the right
+(`replicas: 1`). Staging stayed OutOfSync until the manual sync.
+
+![staging drift shown as a diff](screenshots/task8-drill2-diff.png)
+
 ### Drill 3 — removing a file prunes the object
 
 **Prediction:** `platform-dev` has `prune: true`, so after the file is deleted from Git the
