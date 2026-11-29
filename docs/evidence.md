@@ -12,8 +12,13 @@ Purpose     : Command output for every task, recorded as text. Each item shows
 
 # Evidence — DSO202 Assignment 4
 
-Repository: <https://github.com/Wangpos/dso202-gitops.git> · Cluster: kind `dso202-gitops`
+Repository: <https://github.com/Wangpos/DSO202_Assignment_4.git> · Cluster: kind `dso202-gitops`
 (3 nodes, Kubernetes v1.36.1) · Recorded on 29 November 2026 (timestamps are local, UTC+6).
+
+> **Note on the repository URL.** The work was first pushed to `Wangpos/dso202-gitops`, so the
+> command outputs recorded on 29 November show that URL. On 30 November the same history was
+> moved to `Wangpos/DSO202_Assignment_4` (the submitted repository) and every `repoURL` and
+> `sourceRepos` entry was changed to it; see "Repository move" at the end of this file.
 
 > **Note on the environment.** The host's internet link ran at ~20–40 KB/s during this work.
 > To keep pulls from dominating, every image was pulled once on the host and copied into the

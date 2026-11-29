@@ -9,7 +9,7 @@ Purpose     : What this repository is, the pinned versions, how to build the
 =============================================================================
 -->
 
-# dso202-gitops — GitOps Delivery of the Task Tracker with Argo CD
+# DSO202 Assignment 4 — GitOps Delivery of the Task Tracker with Argo CD
 
 ## 1. Purpose
 
@@ -34,7 +34,7 @@ Command output proving each task is in [docs/evidence.md](docs/evidence.md).
 ### Layout
 
 ```
-dso202-gitops/
+DSO202_Assignment_4/
 ├── .gitignore                    keeps keys and plaintext Secrets out of Git (first commit)
 ├── cluster/kind-cluster.yaml     3-node kind cluster, host port 30080 mapped
 ├── bootstrap/                    applied by hand, once per cluster
@@ -79,8 +79,8 @@ sequence practised in Task 9.
 
 ```bash
 # 0. Get the repository
-git clone https://github.com/Wangpos/dso202-gitops.git
-cd dso202-gitops
+git clone https://github.com/Wangpos/DSO202_Assignment_4.git
+cd DSO202_Assignment_4
 
 # 1. Cluster
 kind create cluster --name dso202-gitops --config cluster/kind-cluster.yaml

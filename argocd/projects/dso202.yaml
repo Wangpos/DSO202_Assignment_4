@@ -19,7 +19,7 @@ spec:
   description: Task Tracker workloads for the dev and staging environments
 
   sourceRepos:
-    - https://github.com/Wangpos/dso202-gitops.git
+    - https://github.com/Wangpos/DSO202_Assignment_4.git
 
   # The argocd namespace is deliberately absent (see README, Q1).
   destinations:

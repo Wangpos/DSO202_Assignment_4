@@ -86,7 +86,7 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 
 ### ☐ 1.5 Pull request list (Task 7) — **after the `1.1` images are published**
 - **File:** `docs/screenshots/task7-pull-requests.png`
-- **How:** <https://github.com/Wangpos/dso202-gitops/pulls?q=is%3Apr> (show **Closed/Merged**).
+- **How:** <https://github.com/Wangpos/DSO202_Assignment_4/pulls?q=is%3Apr> (show **Closed/Merged**).
 - **Must show:** every Task 7 pull request with its number and title (frontend 1.1, promote to
   v1.1.0, backend 1.1, revert, fix-forward, promote to v1.2.0).
 - **Note:** the brief also accepts a **text** list instead of a screenshot (`gh pr list --state all`).
@@ -142,7 +142,7 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 
 ### ☐ 2.9 GitHub repository with tags (submission)
 - **File:** `docs/screenshots/repo-tags.png`
-- **How:** <https://github.com/Wangpos/dso202-gitops/tags>
+- **How:** <https://github.com/Wangpos/DSO202_Assignment_4/tags>
 - **Must show:** `v1.0.0` (and later `v1.1.0`, `v1.2.0`) and that the repository is **Public**.
 
 ---
