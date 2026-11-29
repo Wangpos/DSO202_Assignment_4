@@ -1004,6 +1004,10 @@ Answer Q3: README.md, section 6.
 
 ![tasktracker-dev resource tree](screenshots/task5-dev-tree.png)
 
+**Screenshot:** the dev frontend on NodePort `30080` (`http://localhost:30080`): status badge "BACKEND + DB ONLINE", and task #5 created through the UI and stored in the dev database.
+
+![dev frontend on localhost:30080](screenshots/task5-dev-frontend.png)
+
 ---
 
 ## Task 6
