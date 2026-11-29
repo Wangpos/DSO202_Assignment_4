@@ -1090,7 +1090,13 @@ CURRENT  NAME            SERVER
          reviewer        localhost:8080
 ```
 
-**Screenshot:** _`reviewer` session (private window) showing Pod logs — to be added (`docs/screenshots/task6-reviewer-logs.png`)._
+**Screenshot:** `reviewer` signed in (private window): the Applications page lists only the two `dso202` Applications; the four `platform` Applications are not visible.
+
+![reviewer sees only the dso202 Applications](screenshots/task6-reviewer-apps.png)
+
+**Screenshot:** the same `reviewer` session reading the logs of the backend Pod `tasktracker-backend-6fb5447795-rzr5h` (Logs tab): `[db] connected` and `[server] listening on :8080`. This works because of the `logs, get, dso202/*` policy and the ReplicaSet/Pod entries in the `dso202` whitelist.
+
+![reviewer reading backend Pod logs](screenshots/task6-reviewer-logs.png)
 
 Answer Q4: README.md, section 6.
 
