@@ -1,0 +1,142 @@
+# =============================================================================
+# File        : charts/tasktracker/templates/frontend.yaml
+# Assignment  : DSO202 Assignment 4 (from Assignments 1 and 2, frontend)
+# Descriptor  : Unit I 1.2.5 - Deployments, Services; Unit IV 4.3.2 - waves
+# Purpose     : Frontend tier: app ConfigMap, nginx ConfigMap, Deployment and
+#               NodePort Service. Sync wave "2" (C5): last, after the backend
+#               is Healthy. Without an Ingress controller, nginx proxies /api/
+#               to the backend Service (as in Assignment 1).
+# =============================================================================
+{{- $name := include "tasktracker.frontendName" . }}
+{{- $labels := dict "ctx" . "tier" "frontend" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-config
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+# C2 - rendered from frontend.env.
+data:
+  {{- range $key, $value := .Values.frontend.env }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-nginx
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+data:
+  nginx.conf: |
+    worker_processes auto;
+    pid /tmp/nginx.pid;
+    events { worker_connections 1024; }
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path /tmp/proxy_temp;
+      sendfile on;
+      keepalive_timeout 65;
+      server {
+        listen {{ .Values.frontend.port }};
+        root /usr/share/nginx/html;
+        index index.html;
+        location = /config.js { add_header Cache-Control "no-store"; }
+        location = /healthz   { access_log off; return 200 "ok\n"; }
+        # Same-origin API calls are forwarded to the backend Service.
+        location /api/ {
+          proxy_pass http://{{ include "tasktracker.backendName" . }}:{{ .Values.backend.port }}/api/;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+        }
+        location / { try_files $uri $uri/ /index.html; }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    # C5 - frontend last.
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  # C6
+  progressDeadlineSeconds: {{ .Values.frontend.progressDeadlineSeconds }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      {{- include "tasktracker.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tasktracker.labels" $labels | nindent 8 }}
+      annotations:
+        checksum/config: {{ printf "%s%d" (toJson .Values.frontend.env) (int .Values.backend.port) | sha256sum }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      containers:
+        - name: frontend
+          image: {{ include "tasktracker.image" (dict "tier" "frontend" "image" .Values.frontend.image) | quote }}
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.frontend.port }}
+          # Render config.js from BACKEND_URL, then start nginx with the
+          # ConfigMap's configuration (unchanged from Assignment 2).
+          command: ["/bin/sh", "-c"]
+          args:
+            - sed "s|\${BACKEND_URL}|${BACKEND_URL}|g" /usr/share/nginx/html/config.js.template > /usr/share/nginx/html/config.js && cp /etc/nginx-config/nginx.conf /tmp/nginx.conf && exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+          envFrom:
+            - configMapRef:
+                name: {{ $name }}-config
+          # C4
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          # C7
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx-config
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: {{ $name }}-nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # C10 - NodePort; the number comes from environments/<env>/values.yaml.
+  type: {{ .Values.frontend.service.type }}
+  selector:
+    {{- include "tasktracker.selectorLabels" $labels | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.frontend.port }}
+      targetPort: http
+      {{- if and (eq .Values.frontend.service.type "NodePort") .Values.frontend.service.nodePort }}
+      nodePort: {{ .Values.frontend.service.nodePort }}
+      {{- end }}

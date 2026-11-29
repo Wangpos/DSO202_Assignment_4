@@ -1,0 +1,124 @@
+# =============================================================================
+# File        : charts/tasktracker/templates/database.yaml
+# Assignment  : DSO202 Assignment 4 (from Assignment 2, 05-database-statefulset)
+# Descriptor  : Unit II 2.1 - StatefulSets; Unit IV 4.3.2 - sync waves
+# Purpose     : Database tier: its ConfigMap, headless Service and StatefulSet.
+#               Sync wave "0" (C5): Argo CD applies this tier first and waits
+#               for the StatefulSet to be Healthy (readiness probe, C4) before
+#               it starts wave "1" (backend).
+# =============================================================================
+{{- $name := include "tasktracker.dbName" . }}
+{{- $labels := dict "ctx" . "tier" "database" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-config
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+# C2 - rendered from database.env; a new variable is a values change only.
+data:
+  {{- range $key, $value := .Values.database.env }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  # Headless: DNS resolves straight to the Pod and gives each StatefulSet
+  # Pod a stable name (<name>-0.<name>).
+  clusterIP: None
+  selector:
+    {{- include "tasktracker.selectorLabels" $labels | nindent 4 }}
+  ports:
+    - name: postgres
+      port: {{ .Values.database.port }}
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    # C5 - database first.
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  serviceName: {{ $name }}
+  replicas: {{ .Values.database.replicas }}
+  podManagementPolicy: OrderedReady
+  # RollingUpdate (not OnDelete): Argo CD reports an OnDelete StatefulSet as
+  # Progressing for ever (troubleshooting guide, section 13).
+  updateStrategy:
+    type: RollingUpdate
+  # Never delete database storage implicitly.
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      {{- include "tasktracker.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tasktracker.labels" $labels | nindent 8 }}
+      annotations:
+        # A config change alters the Pod template and therefore rolls the Pod.
+        checksum/config: {{ toJson .Values.database.env | sha256sum }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: postgres
+          image: {{ include "tasktracker.image" (dict "tier" "database" "image" .Values.database.image) | quote }}
+          imagePullPolicy: {{ .Values.database.image.pullPolicy }}
+          ports:
+            - name: postgres
+              containerPort: {{ .Values.database.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ $name }}-config
+            # C3 - POSTGRES_USER / POSTGRES_PASSWORD from the platform Secret.
+            - secretRef:
+                name: {{ include "tasktracker.secretName" . }}
+          # C4 - Ready only once PostgreSQL accepts connections.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          # C7
+          resources:
+            {{- toYaml .Values.database.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  # One PVC per replica (data-<name>-0). It is created by the StatefulSet
+  # controller, not by Argo CD, so it is not tracked and survives deletion of
+  # the Application (Task 5 failure modes).
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "tasktracker.selectorLabels" $labels | nindent 10 }}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.database.storage.storageClassName }}
+        resources:
+          requests:
+            storage: {{ .Values.database.storage.size }}

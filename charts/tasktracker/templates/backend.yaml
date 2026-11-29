@@ -1,0 +1,102 @@
+# =============================================================================
+# File        : charts/tasktracker/templates/backend.yaml
+# Assignment  : DSO202 Assignment 4 (from Assignment 2, 06-backend.yaml)
+# Descriptor  : Unit I 1.2.5 - Deployments; Unit IV 4.3.2 - sync waves,
+#               4.3.3 - health checks
+# Purpose     : Backend tier: its ConfigMap, Deployment and ClusterIP Service.
+#               Sync wave "1" (C5): starts only after the database is Healthy.
+# =============================================================================
+{{- $name := include "tasktracker.backendName" . }}
+{{- $labels := dict "ctx" . "tier" "backend" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-config
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+# C2 - DB_HOST is derived from the database Service name; every other key
+# comes from backend.env, so adding a variable needs a values change only.
+data:
+  DB_HOST: {{ include "tasktracker.dbName" . | quote }}
+  {{- range $key, $value := .Values.backend.env }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    # C5 - backend second.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  # C6 - report a stuck rollout as Degraded after 120 s instead of 600 s.
+  progressDeadlineSeconds: {{ .Values.backend.progressDeadlineSeconds }}
+  # A new Pod must become Ready before an old one is removed, so a faulty
+  # release (Task 7) leaves the previous version serving traffic.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels:
+      {{- include "tasktracker.selectorLabels" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tasktracker.labels" $labels | nindent 8 }}
+      annotations:
+        checksum/config: {{ toJson .Values.backend.env | sha256sum }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      containers:
+        - name: backend
+          image: {{ include "tasktracker.image" (dict "tier" "backend" "image" .Values.backend.image) | quote }}
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.backend.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ $name }}-config
+            # C3 - DB_USER / DB_PASSWORD from the platform Secret.
+            - secretRef:
+                name: {{ include "tasktracker.secretName" . }}
+          # The server listens only after it reaches the database.
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          # C4 - /api/status runs a query, so Ready means "can reach the DB".
+          readinessProbe:
+            httpGet: { path: /api/status, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+          # C7
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "tasktracker.labels" $labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "tasktracker.selectorLabels" $labels | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.backend.port }}
+      targetPort: http

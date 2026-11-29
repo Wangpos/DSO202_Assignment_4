@@ -1,0 +1,92 @@
+# =============================================================================
+# File        : platform/dev/rbac.yaml
+# Assignment  : DSO202 Assignment 4 (from Assignment 2, 04-rbac.yaml)
+# Descriptor  : Unit II 2.3 - Roles, RoleBindings, Service Accounts
+# Purpose     : Kubernetes RBAC for people and automation operating dso202-dev.
+#   tasktracker-viewer   read-only: Pods, logs, Services, workloads. No Secrets.
+#   tasktracker-deployer create/update/patch workloads and config. No delete,
+#                        no Secrets.
+# These objects belong to the platform layer (chart contract C8): the dso202
+# project does not permit Role or RoleBinding, so a chart change cannot grant
+# itself more permissions. (Argo CD's own users are configured separately, in
+# bootstrap/argocd/argocd-rbac-cm-patch.yaml.)
+# =============================================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tasktracker-viewer
+  namespace: dso202-dev
+  labels: { app.kubernetes.io/part-of: task-tracker, dso202/environment: dev }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tasktracker-read-only
+  namespace: dso202-dev
+  labels: { app.kubernetes.io/part-of: task-tracker, dso202/environment: dev }
+rules:
+  # "" = core API group.
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "endpoints", "configmaps", "persistentvolumeclaims", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch"]
+  # "secrets" is intentionally absent: RBAC is additive with no deny rule,
+  # so leaving it out is the only way to withhold it.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tasktracker-viewer-binding
+  namespace: dso202-dev
+  labels: { app.kubernetes.io/part-of: task-tracker, dso202/environment: dev }
+subjects:
+  - kind: ServiceAccount
+    name: tasktracker-viewer
+    namespace: dso202-dev
+roleRef:
+  kind: Role
+  name: tasktracker-read-only
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tasktracker-deployer
+  namespace: dso202-dev
+  labels: { app.kubernetes.io/part-of: task-tracker, dso202/environment: dev }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tasktracker-deployer
+  namespace: dso202-dev
+  labels: { app.kubernetes.io/part-of: task-tracker, dso202/environment: dev }
+rules:
+  # 'patch' is required: an apply to an existing object is a PATCH.
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["services", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # No 'delete' anywhere: this identity ships changes, it never removes them.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tasktracker-deployer-binding
+  namespace: dso202-dev
+  labels: { app.kubernetes.io/part-of: task-tracker, dso202/environment: dev }
+subjects:
+  - kind: ServiceAccount
+    name: tasktracker-deployer
+    namespace: dso202-dev
+roleRef:
+  kind: Role
+  name: tasktracker-deployer
+  apiGroup: rbac.authorization.k8s.io

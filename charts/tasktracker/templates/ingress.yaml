@@ -1,0 +1,35 @@
+# =============================================================================
+# File        : charts/tasktracker/templates/ingress.yaml
+# Assignment  : DSO202 Assignment 4 (from Assignment 2, 08-ingress.yaml)
+# Descriptor  : Unit II 2.2 - Ingress
+# Purpose     : C9 - rendered only when ingress.enabled is true, which is never
+#               the case in this assignment: no ingress controller is
+#               installed, and Ingress is not in the dso202 project whitelist.
+#               Both environments reach the frontend through its NodePort.
+# =============================================================================
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "tasktracker.fullname" . }}
+  labels:
+    {{- include "tasktracker.labels" (dict "ctx" . "tier" "frontend") | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "tasktracker.backendName" . }}
+                port: { number: {{ .Values.backend.port }} }
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "tasktracker.frontendName" . }}
+                port: { number: {{ .Values.frontend.port }} }
+{{- end }}

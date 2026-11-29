@@ -1,0 +1,31 @@
+# =============================================================================
+# File        : environments/staging/values.yaml
+# Assignment  : DSO202 Assignment 4
+# Descriptor  : Unit III 3.2 - values per environment; Unit IV 4.3.1
+# Read by     : argocd/applications/tasktracker-staging.yaml (revision: a tag)
+# Purpose     : Everything that differs in staging from the chart defaults.
+#               Editing this file on main changes nothing in the cluster until
+#               a new tag is created and the staging Application is moved to
+#               it and synchronised by a person (the promotion gate).
+# =============================================================================
+
+# C3 - created by platform/staging/tasktracker-credentials.sealed.yaml
+existingSecret: tasktracker-credentials
+
+database:
+  image:
+    tag: "1.0"
+  replicas: 1
+
+backend:
+  image:
+    tag: "1.0"
+  replicas: 1
+
+frontend:
+  image:
+    tag: "1.0"
+  replicas: 1
+  service:
+    # C10 - not mapped by kind; reached with 'kubectl port-forward' on 8081.
+    nodePort: 30081

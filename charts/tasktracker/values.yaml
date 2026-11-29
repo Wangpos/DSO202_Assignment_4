@@ -1,0 +1,111 @@
+# =============================================================================
+# File        : charts/tasktracker/values.yaml
+# Assignment  : DSO202 Assignment 4
+# Descriptor  : Unit III 3.2 - Helm values; chart contract C1-C11 (Task 1)
+# Purpose     : DEFAULTS ONLY. Everything that differs between environments
+#               (image tags, replicas, NodePort, existingSecret) is set in
+#               environments/<env>/values.yaml. Keys that have no safe default
+#               (image tags, existingSecret) are empty here and enforced with
+#               'required' in the templates, so the chart cannot render
+#               without an environment file.
+# =============================================================================
+
+# C3 - The chart never renders a Secret. Pods read DB_USER, DB_PASSWORD,
+# POSTGRES_USER and POSTGRES_PASSWORD from this existing Secret, which the
+# platform layer creates from a SealedSecret (platform/<env>/).
+existingSecret: ""
+
+# -----------------------------------------------------------------------------
+# Database tier (sync wave "0") - PostgreSQL with the Task Tracker schema.
+# -----------------------------------------------------------------------------
+database:
+  # C1 - repository and tag are values; no tag is written in a template.
+  image:
+    repository: sarojsanyasi/dso202-db
+    tag: ""
+    pullPolicy: IfNotPresent
+  # A single replica: the image is a plain PostgreSQL server without
+  # replication, so more replicas would be independent databases.
+  replicas: 1
+  port: 5432
+  # C2 - per-tier configuration, rendered into the tier's ConfigMap.
+  env:
+    POSTGRES_DB: tasksdb
+    # A sub-directory of the volume, so initdb never sees lost+found.
+    PGDATA: /var/lib/postgresql/data/pgdata
+  storage:
+    size: 1Gi
+    # kind's default StorageClass (local-path provisioner).
+    storageClassName: standard
+  # C7 - requests and limits on every container (the namespace quota
+  # rejects Pods without them).
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+# -----------------------------------------------------------------------------
+# Backend tier (sync wave "1") - REST API on port 8080.
+# -----------------------------------------------------------------------------
+backend:
+  image:
+    repository: sarojsanyasi/dso202-backend
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  # C6 - a failed rollout is reported as Degraded after 120 s, not 600 s.
+  progressDeadlineSeconds: 120
+  # C2 - adding a variable here (or in an environment file) is enough to
+  # pass it to the backend; no template change is needed. DB_HOST is not
+  # listed because the template derives it from the database Service name.
+  env:
+    DB_PORT: "5432"
+    DB_NAME: tasksdb
+    APP_PORT: "8080"
+    CORS_ORIGIN: "*"
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+# -----------------------------------------------------------------------------
+# Frontend tier (sync wave "2") - nginx serving the single-page app and
+# proxying /api/ to the backend Service.
+# -----------------------------------------------------------------------------
+frontend:
+  image:
+    repository: sarojsanyasi/dso202-frontend
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  progressDeadlineSeconds: 120
+  env:
+    # Empty = the browser calls /api on the same origin; nginx proxies it.
+    BACKEND_URL: ""
+  # C10 - NodePort; the port number is set per environment.
+  service:
+    type: NodePort
+    nodePort: null
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+# -----------------------------------------------------------------------------
+# C9 - Ingress from Assignment 2, disabled by default: no ingress controller
+# is installed in this assignment, and Ingress is not in the dso202 project
+# whitelist.
+# -----------------------------------------------------------------------------
+ingress:
+  enabled: false
+  className: nginx
+  host: tasktracker.local
+
+# -----------------------------------------------------------------------------
+# PostSync smoke test (Listing 13). Pinned image tag.
+# -----------------------------------------------------------------------------
+smokeTest:
+  image: busybox:1.37
+
+# Override the generated object names.
+nameOverride: ""
+fullnameOverride: ""
