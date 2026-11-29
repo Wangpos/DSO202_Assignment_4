@@ -52,7 +52,7 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 
 ## 1. Required screenshots (the brief asks for these)
 
-### ☐ 1.1 Argo CD UI after sign-in (Task 2)
+### ☑ 1.1 Argo CD UI after sign-in (Task 2)
 - **File:** `docs/screenshots/task2-argocd-ui.png`
 - **How:** open <https://localhost:8080>, accept the certificate warning, sign in as `admin`.
 - **Must show:** the Applications page with all 6 Applications (`root`, `sealed-secrets`,
@@ -60,14 +60,14 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
   and **Healthy**. The `localhost:8080` address bar should be visible.
 - **Used in:** `docs/evidence.md` → Task 2.
 
-### ☐ 1.2 Root Application resource tree (Task 3)
+### ☑ 1.2 Root Application resource tree (Task 3)
 - **File:** `docs/screenshots/task3-root-tree.png`
 - **How:** in the UI, click the **root** Application and use the tree view (the default).
 - **Must show:** `root` on the left, with children: the `dso202` AppProject and the five child
   Applications. Zoom out so the whole tree fits.
 - **Used in:** `docs/evidence.md` → Task 3 (proves `dso202` is created by the root).
 
-### ☐ 1.3 `tasktracker-dev` resource tree (Task 5)
+### ☑ 1.3 `tasktracker-dev` resource tree (Task 5)
 - **File:** `docs/screenshots/task5-dev-tree.png`
 - **How:** click **tasktracker-dev**.
 - **Must show:** the Deployments, StatefulSet, Services, ConfigMaps, ServiceAccounts, the
@@ -75,7 +75,7 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
   The header must read **Synced** / **Healthy** and the revision on `main`.
 - **Used in:** `docs/evidence.md` → Task 5.
 
-### ☐ 1.4 Reviewer session showing Pod logs (Task 6)
+### ☑ 1.4 Reviewer session showing Pod logs (Task 6)
 - **File:** `docs/screenshots/task6-reviewer-logs.png`
 - **How:** open a **private/incognito** window → <https://localhost:8080> → sign in as `reviewer`
   (the password from step 0.5) → open **tasktracker-dev** → click a backend Pod → **Logs** tab.
@@ -96,17 +96,17 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 
 ## 2. Recommended screenshots (useful in the report)
 
-### ☐ 2.1 Reviewer cannot sync (Task 6)
+### ☑ 2.1 Reviewer cannot sync (Task 6)
 - **File:** `docs/screenshots/task6-reviewer-sync-denied.png`
 - **How:** still signed in as `reviewer`, open `tasktracker-dev` → **Sync** → **Synchronize**.
 - **Must show:** the "permission denied" error message.
 
-### ☐ 2.2 Dev frontend in the browser (Task 5)
+### ☑ 2.2 Dev frontend in the browser (Task 5)
 - **File:** `docs/screenshots/task5-dev-frontend.png`
 - **How:** open <http://localhost:30080> and create a task, then edit it and delete it.
 - **Must show:** the Task Tracker page served on port **30080** with the task list.
 
-### ☐ 2.3 Staging frontend through port-forward (Task 5)
+### ☑ 2.3 Staging frontend through port-forward (Task 5)
 - **File:** `docs/screenshots/task5-staging-frontend.png`
 - **How:** open <http://localhost:8081> (needs the staging port-forward from step 0.3).
 - **Must show:** the Task Tracker page on port **8081**.
@@ -122,13 +122,13 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 - **Must show:** `tasktracker-dev` **Synced** but **Degraded**, the new backend Pod failing and
   the old one still running.
 
-### ☐ 2.6 Dev drift reverted (Task 8, Drill 1)
+### ☑ 2.6 Dev drift reverted (Task 8, Drill 1)
 - **File:** `docs/screenshots/task8-drill1-selfheal.png`
 - **How:** open **tasktracker-dev** → backend Deployment → **Events**, right after running
   `kubectl scale deployment/tasktracker-backend -n dso202-dev --replicas=3`.
 - **Must show:** the scale up to 3 immediately followed by the scale down to 1.
 
-### ☐ 2.7 Staging drift diff (Task 8, Drill 2)
+### ☑ 2.7 Staging drift diff (Task 8, Drill 2)
 - **File:** `docs/screenshots/task8-drill2-diff.png`
 - **How:** run `kubectl scale deployment/tasktracker-backend -n dso202-staging --replicas=3`,
   open **tasktracker-staging** → **App Diff**. Take the screenshot, then press **Sync** to restore.
@@ -140,7 +140,7 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 - **File:** `docs/screenshots/task8-drill4-not-permitted.png`
 - **Must show:** `resource :ResourceQuota is not permitted in project dso202`.
 
-### ☐ 2.9 GitHub repository with tags (submission)
+### ☑ 2.9 GitHub repository with tags (submission)
 - **File:** `docs/screenshots/repo-tags.png`
 - **How:** <https://github.com/Wangpos/DSO202_Assignment_4/tags>
 - **Must show:** `v1.0.0` (and later `v1.1.0`, `v1.2.0`) and that the repository is **Public**.
