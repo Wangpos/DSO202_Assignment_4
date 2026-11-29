@@ -1008,6 +1008,10 @@ Answer Q3: README.md, section 6.
 
 ![dev frontend on localhost:30080](screenshots/task5-dev-frontend.png)
 
+**Screenshot:** the staging frontend through `kubectl port-forward` on `http://localhost:8081`. Tasks #4 and #5 differ from dev's: staging has its own database, credentials and namespace.
+
+![staging frontend on localhost:8081](screenshots/task5-staging-frontend.png)
+
 ---
 
 ## Task 6
