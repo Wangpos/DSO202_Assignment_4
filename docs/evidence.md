@@ -1569,3 +1569,55 @@ $ git log --oneline --graph --decorate
 * d8b5d49 Task 1: Task Tracker chart, environment values, kind config and Assignment 2 platform objects
 * c6551b2 Add .gitignore before any other file (Listing 1)
 ```
+
+---
+
+## Repository move (30 November 2026)
+
+The submitted repository is `https://github.com/Wangpos/DSO202_Assignment_4.git`. The history
+built in `Wangpos/dso202-gitops` was pushed there unchanged (all commits and the `v1.0.0` tag),
+and commit `cbce23d` changed every Application `repoURL` and both projects' `sourceRepos`.
+The two hand-applied bootstrap objects were re-applied once:
+
+```text
+$ git remote set-url origin https://github.com/Wangpos/DSO202_Assignment_4.git
+$ git push --force origin main && git push origin v1.0.0
+$ kubectl apply -f bootstrap/root/platform-project.yaml -f bootstrap/root/root-app.yaml
+appproject.argoproj.io/platform configured
+application.argoproj.io/root configured
+```
+
+The root Application then re-applied the `dso202` project (wave -3) and the five child
+Applications from the new repository. Nothing in the rendered workloads changed, so no Pod was
+replaced (same names, 0 restarts) and staging stayed Synced on `v1.0.0` without a manual sync:
+
+```text
+$ kubectl get appproject dso202 platform -n argocd -o custom-columns=NAME:.metadata.name,SOURCE_REPOS:.spec.sourceRepos
+NAME       SOURCE_REPOS
+dso202     [https://github.com/Wangpos/DSO202_Assignment_4.git]
+platform   [https://github.com/Wangpos/DSO202_Assignment_4.git https://bitnami.github.io/sealed-secrets]
+
+$ kubectl get applications -n argocd -o custom-columns=NAME:.metadata.name,REPO:.spec.source.repoURL,TARGET:.spec.source.targetRevision,SYNC:.status.sync.status,HEALTH:.status.health.status
+NAME                  REPO                                                 TARGET   SYNC     HEALTH
+platform-dev          https://github.com/Wangpos/DSO202_Assignment_4.git   main     Synced   Healthy
+platform-staging      https://github.com/Wangpos/DSO202_Assignment_4.git   main     Synced   Healthy
+root                  https://github.com/Wangpos/DSO202_Assignment_4.git   main     Synced   Healthy
+sealed-secrets        https://bitnami.github.io/sealed-secrets             2.20.0   Synced   Healthy
+tasktracker-dev       https://github.com/Wangpos/DSO202_Assignment_4.git   main     Synced   Healthy
+tasktracker-staging   https://github.com/Wangpos/DSO202_Assignment_4.git   v1.0.0   Synced   Healthy
+
+$ kubectl get pods -n dso202-dev; kubectl get pods -n dso202-staging
+NAME                                    READY   STATUS      RESTARTS   AGE
+tasktracker-backend-6fb5447795-rzr5h    1/1     Running     0          9h
+tasktracker-db-0                        1/1     Running     0          9h
+tasktracker-frontend-59c8d8bc8b-pq655   1/1     Running     0          9h
+tasktracker-smoke-test-8pv9z            0/1     Completed   0          9h
+NAME                                    READY   STATUS      RESTARTS   AGE
+tasktracker-backend-6fb5447795-bm4vz    1/1     Running     0          9h
+tasktracker-db-0                        1/1     Running     0          9h
+tasktracker-frontend-59c8d8bc8b-kgssl   1/1     Running     0          9h
+tasktracker-smoke-test-t9pkn            0/1     Completed   0          9h
+
+$ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:30080/api/tasks
+200
+```
