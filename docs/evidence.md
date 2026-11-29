@@ -1098,6 +1098,10 @@ CURRENT  NAME            SERVER
 
 ![reviewer reading backend Pod logs](screenshots/task6-reviewer-logs.png)
 
+**Screenshot:** the same session pressing **Sync → Synchronize** on `tasktracker-dev`. The API server refuses it: `permission denied: applications, sync, dso202/tasktracker-dev, sub: reviewer`. No policy grants `sync`, and `policy.default` is empty.
+
+![reviewer sync attempt denied](screenshots/task6-reviewer-sync-denied.png)
+
 Answer Q4: README.md, section 6.
 
 ---
