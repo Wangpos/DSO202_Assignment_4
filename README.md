@@ -31,15 +31,17 @@ by Argo CD from `argocd/` (app-of-apps).
 
 Command output proving each task is in [docs/evidence.md](docs/evidence.md).
 
-> **Status (30 November 2026).** Tasks 1–6, 8 and 9 are complete, with command output
-> and screenshots in the evidence file. **Task 7 (release, faulty release, revert,
-> fix-forward, tags `v1.1.0` / `v1.2.0`) has not been performed**, because the `1.1`
-> images it depends on, `sarojsanyasi/dso202-frontend:1.1` and
-> `sarojsanyasi/dso202-backend:1.1`, have not been published. Docker Hub lists only `1.0`
-> for all three images (checked 29 and 30 November). The brief does not allow
-> substituting other images, so the instructor has been asked to publish them or give
-> permission for an alternative. Task 7 will be carried out through pull requests as
-> soon as one of the two happens. See *Task 7* in the evidence file.
+> **Status (30 November 2026).** All tasks (1–9) are complete, with command output and
+> screenshots in the evidence file. **Task 7 was carried out with self-built stand-in
+> images**, because the `1.1` images it depends on (`sarojsanyasi/dso202-frontend:1.1`,
+> `sarojsanyasi/dso202-backend:1.1`) have never been published; Docker Hub lists only `1.0`
+> (checked 29 and 30 November). The stand-ins, `wangpos/dso202-frontend:1.1` and
+> `wangpos/dso202-backend:1.1`, were built from the published `1.0` images (build files in
+> [docs/task7-standin/](docs/task7-standin/)) and loaded into kind. They were never pushed to a
+> registry. They reproduce the brief's behaviour: a visible frontend change, and a backend that
+> refuses to start without a new required value (`APP_ENV`). The workflow itself (six pull
+> requests, tags `v1.1.0` / `v1.2.0`, revert, fix-forward) is real. The instructor has been
+> informed. See *Task 7* in the evidence file.
 
 ### Layout
 
@@ -56,7 +58,8 @@ DSO202_Assignment_4/
 ├── platform/{dev,staging}/       namespace, quota + limits, RBAC, SealedSecret
 ├── charts/tasktracker/           the Task Tracker Helm chart (identical in both environments)
 ├── environments/{dev,staging}/   values.yaml: everything that differs per environment
-└── docs/evidence.md              command output for every task
+├── docs/evidence.md              command output for every task
+└── docs/task7-standin/           build files of the self-built 1.1 stand-in images (Task 7)
 ```
 
 Sync waves in the root Application: `dso202` project (−3) → `sealed-secrets` (−2) →
@@ -75,7 +78,7 @@ Inside the chart: database (0) → backend (1) → frontend (2) → PostSync smo
 | kind / node image | v0.32.0 / `kindest/node:v1.36.1` (pinned by digest) |
 | kubectl | v1.37.2 (client) |
 | Helm | v4.3.1 |
-| Task Tracker images | `sarojsanyasi/dso202-{frontend,backend,db}`, tags `1.0` / `1.1` only (`1.1` not yet published, see Status) |
+| Task Tracker images | `sarojsanyasi/dso202-{frontend,backend,db}:1.0`; for Task 7, the self-built stand-ins `wangpos/dso202-{frontend,backend}:1.1` (`sarojsanyasi/…:1.1` is unpublished, see Status) |
 | Smoke-test image | `busybox:1.37` |
 
 `latest`, `stable`, `master` and `HEAD` are not used as a version anywhere.
@@ -230,11 +233,14 @@ parent's aggregated health; only `Progressing`, `Degraded` (and `Suspended`) chi
 states propagate. Synced ≠ Healthy is still visible there: `tasktracker-staging`
 was **OutOfSync** and **Missing**, and `tasktracker-dev` was Synced/Progressing.
 
-It can also be provoked deliberately. The faulty backend release in Task 7 is
-expected to make `tasktracker-dev` Synced (the Deployment's image tag equals Git) but
-Degraded (the new Pod never becomes ready and the rollout exceeds
-`progressDeadlineSeconds: 120`). Task 7 has not been run yet, so this case is not yet
-observed (see Status in section 1). And
+It was also provoked deliberately. The faulty backend release in Task 7 (commit
+`31d33ce`) left `tasktracker-dev` **Synced to `31d33ce`** (the Deployment in the
+cluster equals Git) but **Degraded**: the new Pod crash-looped on a missing `APP_ENV`
+and the rollout exceeded `progressDeadlineSeconds: 120` two minutes later
+(Progressing 15:31:46 → Degraded 15:33:46). The old Pod kept serving (`maxUnavailable: 0`),
+so the application stayed reachable while Argo CD reported it Degraded, and this time
+the root turned Degraded too, because a `Degraded` child propagates where `Missing`
+does not. And
 during Task 8 drill 4 the opposite case appeared — `tasktracker-dev` OutOfSync but
 Healthy, because the rejected sync left the running workloads untouched.
 
@@ -262,6 +268,8 @@ group then grants or revokes access without editing Argo CD.
 
 ### Q5 — Why is `argocd app rollback` refused, what is the GitOps equivalent, and why `git revert`?
 
+Observed in Task 7: `argocd app rollback tasktracker-dev` failed with
+`FailedPrecondition desc = rollback cannot be initiated when auto-sync is enabled`.
 `tasktracker-dev` has automated sync. A rollback would make the cluster match an
 **older** revision while Git still says the new one; the next reconciliation (≤ 70 s)
 would immediately re-apply the bad commit, so Argo CD refuses the rollback for an

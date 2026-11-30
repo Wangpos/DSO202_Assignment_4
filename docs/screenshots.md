@@ -84,7 +84,7 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
   (`[db] connected`, `[server] listening on :8080`).
 - **Used in:** `docs/evidence.md` → Task 6.
 
-### ☐ 1.5 Pull request list (Task 7) — **after the `1.1` images are published**
+### ☑ 1.5 Pull request list (Task 7)
 - **File:** `docs/screenshots/task7-pull-requests.png`
 - **How:** <https://github.com/Wangpos/DSO202_Assignment_4/pulls?q=is%3Apr> (show **Closed/Merged**).
 - **Must show:** every Task 7 pull request with its number and title (frontend 1.1, promote to
@@ -111,12 +111,12 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 - **How:** open <http://localhost:8081> (needs the staging port-forward from step 0.3).
 - **Must show:** the Task Tracker page on port **8081**.
 
-### ☐ 2.4 Staging waiting at the gate (Task 7, Part A step 3) — **after the `1.1` images**
+### ☑ 2.4 Staging waiting at the gate (Task 7, Part A step 5)
 - **File:** `docs/screenshots/task7-staging-outofsync.png`
 - **How:** after merging the PR that moves staging to `v1.1.0`, **before** you press Sync.
 - **Must show:** `tasktracker-staging` **OutOfSync**, target revision `v1.1.0`, not yet deployed.
 
-### ☐ 2.5 Faulty backend release (Task 7, Part B step 5) — **after the `1.1` images**
+### ☑ 2.5 Faulty backend release (Task 7, Part B step 5)
 - **File:** `docs/screenshots/task7-dev-degraded.png`
 - **How:** after the backend `1.1` PR is merged, wait ~2 minutes (progressDeadlineSeconds 120).
 - **Must show:** `tasktracker-dev` **Synced** but **Degraded**, the new backend Pod failing and
@@ -177,12 +177,12 @@ Save every image in **`docs/screenshots/`** with the exact file name given, so t
 | 1.2 | `task3-root-tree.png` | 3 | Required | Yes |
 | 1.3 | `task5-dev-tree.png` | 5 | Required | Yes |
 | 1.4 | `task6-reviewer-logs.png` | 6 | Required | Yes (reset reviewer password first) |
-| 1.5 | `task7-pull-requests.png` | 7 | Required (or text) | After `1.1` images |
+| 1.5 | `task7-pull-requests.png` | 7 | Required (or text) | Done (text list in evidence; screenshot optional) |
 | 2.1 | `task6-reviewer-sync-denied.png` | 6 | Recommended | Yes |
 | 2.2 | `task5-dev-frontend.png` | 5 | Recommended | Yes |
 | 2.3 | `task5-staging-frontend.png` | 5 | Recommended | Yes |
-| 2.4 | `task7-staging-outofsync.png` | 7 | Recommended | After `1.1` images |
-| 2.5 | `task7-dev-degraded.png` | 7 | Recommended | After `1.1` images |
+| 2.4 | `task7-staging-outofsync.png` | 7 | Recommended | Done |
+| 2.5 | `task7-dev-degraded.png` | 7 | Recommended | Done |
 | 2.6 | `task8-drill1-selfheal.png` | 8 | Recommended | Yes |
 | 2.7 | `task8-drill2-diff.png` | 8 | Recommended | Yes |
 | 2.8 | `task8-drill4-not-permitted.png` | 8 | Optional | Only by repeating the drill |

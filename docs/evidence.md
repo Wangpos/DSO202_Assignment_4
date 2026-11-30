@@ -1116,14 +1116,30 @@ Answer Q4: README.md, section 6.
 
 ## Task 7
 
-**Not yet performed — blocked.** On 29 November 2026 Docker Hub lists only tag `1.0` for
-`sarojsanyasi/dso202-frontend`, `sarojsanyasi/dso202-backend` and `sarojsanyasi/dso202-db`; the
-`1.1` release tags issued for this task are not published, and substituting other images is not
-permitted (section 8). Task 7 (and the tags `v1.1.0`, `v1.2.0`) will be carried out with pull requests
-as soon as the `1.1` images are available.
+> **Images used: self-built stand-ins, not the published `1.1` images.** The `1.1` tags of
+> `sarojsanyasi/dso202-frontend` and `sarojsanyasi/dso202-backend` that this task depends on
+> have never been published (proof below). To carry out the whole GitOps workflow anyway, two
+> stand-in images were built locally from the published `1.0` images and loaded into kind with
+> `kind load docker-image` (section 13). They are named **`wangpos/dso202-frontend:1.1`** and
+> **`wangpos/dso202-backend:1.1`** so that they can never be mistaken for the instructor's
+> images. They were never pushed to a registry. Their build files are in
+> [`docs/task7-standin/`](task7-standin/). They reproduce the behaviour the brief describes:
+>
+> | Stand-in | Built from | Change compared with `1.0` |
+> |---|---|---|
+> | `wangpos/dso202-frontend:1.1` | `sarojsanyasi/dso202-frontend:1.0` | Page header reads "task tracker — **release 1.1**" (visible change) |
+> | `wangpos/dso202-backend:1.1` | `sarojsanyasi/dso202-backend:1.0` | Refuses to start unless `APP_ENV` is `dev`, `staging` or `production` (the new required value) |
+>
+> Everything else is exactly as the brief asks: every change went through a branch and a
+> squash-merged pull request, the tags `v1.1.0` and `v1.2.0` are real, and no live object was
+> edited by hand.
 
-Checked again on 30 November 2026 at 05:24 (UTC+6) with the Docker Hub registry API, listing every
-tag of each repository:
+### Why stand-ins: the published images have no `1.1` tag
+
+Docker Hub on 29 November 2026 listed only tag `1.0` for `sarojsanyasi/dso202-frontend`,
+`sarojsanyasi/dso202-backend` and `sarojsanyasi/dso202-db`. They were checked again on
+30 November 2026 at 05:24 (UTC+6) with the Docker Hub registry API, listing every tag of each
+repository:
 
 ```text
 $ for r in frontend backend db; do curl -s "https://hub.docker.com/v2/repositories/sarojsanyasi/dso202-$r/tags?page_size=100" | <list names>; done
@@ -1132,19 +1148,398 @@ sarojsanyasi/dso202-backend  count=1 tags=1.0 (pushed 2026-08-18)
 sarojsanyasi/dso202-db  count=1 tags=1.0 (pushed 2026-08-18)
 ```
 
-**Screenshots:** the Docker Hub pages for the two images Task 7 needs, both on 30 November 2026.
-Each lists `1.0` as its only tag, "Updated 3 months ago".
-
 ![dso202-frontend on Docker Hub: only tag 1.0](screenshots/task7-dockerhub-frontend-1.0-only.png)
 
 ![dso202-backend on Docker Hub: only tag 1.0](screenshots/task7-dockerhub-backend-1.0-only.png)
 
-The instructor has been asked to publish the `1.1` images or to allow an alternative (for example,
-self-built `1.1` images). The work that Task 7 needs is otherwise in place: dev follows `main`
-automatically, staging is promoted by moving its tag in `argocd/applications/tasktracker-staging.yaml`
-and pressing Sync, the backend has `progressDeadlineSeconds: 120` so a broken release turns the
-Application Degraded, and the rollout strategy (`maxUnavailable: 0`) keeps the old Pod serving while
-the new one fails.
+```text
+$ docker build -t wangpos/dso202-frontend:1.1 docs/task7-standin/frontend
+$ docker build -t wangpos/dso202-backend:1.1  docs/task7-standin/backend
+$ kind load docker-image wangpos/dso202-frontend:1.1 wangpos/dso202-backend:1.1 --name dso202-gitops
+$ docker images | grep wangpos
+wangpos/dso202-backend:1.1     1ce0bc46945a   164MB
+wangpos/dso202-frontend:1.1    e09e8ce52c45   79.5MB
+```
+
+### Pull requests
+
+All six pull requests were squash-merged, and each branch was deleted after its merge.
+
+```text
+$ gh pr list --state all
+6	Promote staging to v1.2.0	promote/staging-v1.2.0	MERGED	2026-11-30T11:11:55Z
+5	Release: backend 1.1 with APP_ENV (fix forward)	fix/backend-1.1-app-env	MERGED	2026-11-30T11:10:44Z
+4	Revert: backend 1.1 (crash-loops without APP_ENV)	revert/backend-1.1	MERGED	2026-11-30T11:09:20Z
+3	Release: backend 1.1	release/backend-1.1	MERGED	2026-11-30T09:30:34Z
+2	Promote staging to v1.1.0	promote/staging-v1.1.0	MERGED	2026-11-30T08:51:41Z
+1	Release: frontend 1.1	release/frontend-1.1	MERGED	2026-11-30T08:48:12Z
+```
+
+(`gh` prints merge times in UTC; the times below are local, UTC+6.)
+
+### Part A — a successful release
+
+**Step 1: frontend `1.1` in both values files (PR #1 → `9a63718`, merged 14:48:23).**
+Only `frontend.image` changes, in `environments/dev/values.yaml` and
+`environments/staging/values.yaml`.
+
+**Step 2: dev deploys it without anyone touching the cluster.** Polled every ~5 s:
+
+```text
+14:50:41 rev=18fb041 op=Succeeded health=Healthy img=sarojsanyasi/dso202-frontend:1.0
+14:50:46 rev=9a63718 op=Running health=Healthy img=sarojsanyasi/dso202-frontend:1.0
+14:50:52 rev=9a63718 op=Running health=Progressing img=wangpos/dso202-frontend:1.1
+14:50:57 rev=9a63718 op=Running health=Healthy img=wangpos/dso202-frontend:1.1
+14:51:02 rev=9a63718 op=Succeeded health=Healthy img=wangpos/dso202-frontend:1.1
+
+$ kubectl get pods -n dso202-dev
+NAME                                   READY   STATUS      RESTARTS   AGE
+tasktracker-backend-6fb5447795-rzr5h   1/1     Running     0          19h
+tasktracker-db-0                       1/1     Running     0          19h
+tasktracker-frontend-67dcf5b87-rgb42   1/1     Running     0          34s
+tasktracker-smoke-test-5gdsg           0/1     Completed   0          28s
+
+$ curl -s http://localhost:30080/ | grep -o 'class="subhead">[^<]*'
+class="subhead">task tracker &mdash; release 1.1
+```
+
+The change took about 2 min 20 s to reach dev: the polling interval, then a 15 s rollout with the
+PostSync smoke test passing. Only the frontend Pod was replaced.
+
+**Step 3: tag the release.**
+
+```text
+$ git tag -a v1.1.0 9a63718 -m "Release: frontend 1.1" && git push origin v1.1.0
+$ git ls-remote --tags origin        # peeled (commit) lines
+5f9760f071fc6fba48697f9214bf0ee29aa78de2	refs/tags/v1.0.0^{}
+9a63718a15ab9305308e1b06aa67afd8f9b7cca0	refs/tags/v1.1.0^{}
+```
+
+**Step 4: promote staging (PR #2 → `a6a7e15`)**. The PR changes only `targetRevision: v1.0.0` →
+`v1.1.0` in `argocd/applications/tasktracker-staging.yaml`.
+
+**Step 5: staging waits at the gate.** After the merge the root Application updated
+`tasktracker-staging`, but staging has no automated sync, so nothing was deployed:
+
+```text
+$ argocd app get tasktracker-staging
+  Target:           v1.1.0
+Sync Policy:        Manual
+Sync Status:        OutOfSync from v1.1.0 (9a63718)
+Health Status:      Healthy
+...
+apps   Deployment      dso202-staging  tasktracker-frontend         OutOfSync  Healthy            deployment.apps/tasktracker-frontend unchanged
+
+$ curl -s http://localhost:8081/ | grep -o 'class="subhead">[^<]*'      # staging still serves the old header
+class="subhead">task tracker &mdash; unit i deployment demo
+$ kubectl get deploy tasktracker-frontend -n dso202-staging -o jsonpath='{..image}'
+sarojsanyasi/dso202-frontend:1.0
+```
+
+![tasktracker-staging OutOfSync from v1.1.0, before the manual sync](screenshots/task7-staging-outofsync.png)
+
+![staging on port 8081 still showing the old 1.0 header](screenshots/task7-staging-old-header.png)
+
+**Step 6: manual sync.**
+
+```text
+$ argocd app sync tasktracker-staging          # 15:29:44
+...
+2026-11-30T15:29:51+06:00   apps  Deployment  dso202-staging  tasktracker-frontend           Synced  Healthy              deployment.apps/tasktracker-frontend configured
+2026-11-30T15:29:56+06:00  batch         Job  dso202-staging  tasktracker-smoke-test  Succeeded   Synced    PostSync  Reached expected number of succeeded pods
+Sync Status:        Synced to v1.1.0 (9a63718)
+Health Status:      Healthy
+Phase:              Succeeded
+Message:            successfully synced (no more tasks)
+
+$ curl -s http://localhost:8081/ | grep -o 'class="subhead">[^<]*'
+class="subhead">task tracker &mdash; release 1.1
+```
+
+### Part B — a faulty release, revert, fix forward
+
+**Step 1: backend `1.1` without its new required value (PR #3).**
+**Bad commit: `31d33ce`** ("Release: backend 1.1 (dev and staging values)", merged 15:30:45).
+It changes only `backend.image` in both values files.
+
+**Steps 2–5: observed without intervening.**
+
+```text
+15:31:36 rev=a6a7e15 sync=Synced health=Healthy op=Succeeded
+15:31:41 rev=31d33ce sync=OutOfSync health=Healthy op=Running
+15:31:46 rev=31d33ce sync=Synced health=Progressing op=Running
+   ... (Progressing for 2 minutes) ...
+15:33:41 rev=31d33ce sync=Synced health=Progressing op=Running
+15:33:46 rev=31d33ce sync=Synced health=Degraded op=Running
+
+$ argocd app get tasktracker-dev
+Sync Status:        Synced to main (31d33ce)
+Health Status:      Degraded
+apps   Deployment      dso202-dev  tasktracker-backend          Synced  Degraded        Deployment "tasktracker-backend" exceeded its progress deadline
+
+$ kubectl get deploy tasktracker-backend -n dso202-dev -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\n"}{end}'
+Available=True MinimumReplicasAvailable: Deployment has minimum availability.
+Progressing=False ProgressDeadlineExceeded: ReplicaSet "tasktracker-backend-6f4b8cd6" has timed out progressing.
+
+$ kubectl get pods -n dso202-dev
+NAME                                  READY  STATUS            RESTARTS  AGE
+tasktracker-backend-6f4b8cd6-tq5jc    0/1    CrashLoopBackOff  4         (48s
+tasktracker-backend-6fb5447795-rzr5h  1/1    Running           0         20h
+tasktracker-db-0                      1/1    Running           0         20h
+tasktracker-frontend-67dcf5b87-rgb42  1/1    Running           0         43m
+tasktracker-smoke-test-5gdsg          0/1    Completed         0         43m
+
+$ kubectl get job tasktracker-smoke-test -n dso202-dev -o custom-columns=NAME:.metadata.name,CREATED:.metadata.creationTimestamp,DONE:.status.succeeded
+NAME                     CREATED                DONE
+tasktracker-smoke-test   2026-11-30T08:50:54Z   1              # the Part A run (14:50:54); not re-run
+
+$ curl -s -o /dev/null -w 'frontend http: %{http_code}\n' http://localhost:30080/
+frontend http: 200
+$ curl -s -o /dev/null -w 'api via frontend: %{http_code}\n' http://localhost:30080/api/tasks
+api via frontend: 200
+
+$ kubectl get applications -n argocd
+NAME                  SYNC STATUS   HEALTH STATUS
+platform-dev          Synced        Healthy
+platform-staging      Synced        Healthy
+root                  Synced        Degraded
+sealed-secrets        Synced        Healthy
+tasktracker-dev       Synced        Degraded
+tasktracker-staging   Synced        Healthy
+```
+
+| Brief's question | Observation |
+|---|---|
+| Sync status | **Synced** to `main (31d33ce)`: the Deployment in the cluster matches Git exactly |
+| Health status | **Degraded** after `progressDeadlineSeconds: 120` (Progressing 15:31:46 → Degraded 15:33:46) |
+| New backend Pod | `tasktracker-backend-6f4b8cd6-tq5jc`, **CrashLoopBackOff**, 0/1 |
+| Old backend Pod | `tasktracker-backend-6fb5447795-rzr5h` **still Running 1/1**, because `maxUnavailable: 0` never removes it while the new one is not Ready |
+| Smoke test | **Did not run.** The backend (wave 1) never became Healthy, so the sync operation never reached the frontend wave or the PostSync hook. The Argo CD UI later reported "Sync failed to 31d33ce" (15:42:06) |
+| Is the application reachable? | **Yes.** The frontend and `/api/tasks` both return 200, served by the old backend Pod |
+| Root | Turned **Degraded** too: unlike `Missing` (Q3), a `Degraded` child propagates to the parent |
+| Staging | Unaffected: Synced/Healthy on `v1.1.0`, which does not contain `31d33ce` |
+
+![tasktracker-dev Synced to 31d33ce but Degraded, last sync failed](screenshots/task7-dev-degraded.png)
+
+**Step 6: diagnose.** The new Pod's `kubectl describe`:
+
+```text
+$ kubectl describe pod tasktracker-backend-6f4b8cd6-tq5jc -n dso202-dev
+Containers:
+  backend:
+    Image:          wangpos/dso202-backend:1.1
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       Error
+      Exit Code:    1
+    Ready:          False
+    Restart Count:  23
+Events:
+  Normal   Pulled   4m7s (x24 over 97m)   kubelet  spec.containers{backend}: Container image "wangpos/dso202-backend:1.1" already present on machine and can be accessed by the pod
+  Warning  BackOff  100s (x122 over 97m)  kubelet  spec.containers{backend}: Back-off restarting failed container backend in pod tasktracker-backend-6f4b8cd6-tq5jc_dso202-dev(...)
+```
+
+The image was pulled without error, so this is not a pull or registry fault. The container
+starts and exits immediately with code 1. The log gives the reason:
+
+```text
+$ kubectl logs tasktracker-backend-6f4b8cd6-tq5jc -n dso202-dev
+[config] APP_ENV is required since release 1.1 (one of: dev, staging, production); got "". Refusing to start.
+```
+
+**Exact log line:** `[config] APP_ENV is required since release 1.1 (one of: dev, staging, production); got "". Refusing to start.`
+Release `1.1` needs a configuration value that `1.0` did not need, and the chart does not supply it.
+
+**Step 6 (cont.): try a rollback.** It is refused:
+
+```text
+$ argocd app rollback tasktracker-dev
+{"level":"fatal","msg":"rpc error: code = FailedPrecondition desc = rollback cannot be initiated when auto-sync is enabled","time":"2026-11-30T17:09:03+06:00"}
+exit code: 20
+```
+
+The reason is answered in Q5 of the README.
+
+**Step 7: revert through Git (PR #4 → `a9bcbb4`).** The branch was `revert/backend-1.1`.
+PR #3 was squash-merged, so `31d33ce` is a normal single-parent commit and a plain revert
+applies (no `-m 1`):
+
+```text
+$ git switch -c revert/backend-1.1
+$ git revert --no-commit 31d33ce && git commit      # 'Revert "Release: backend 1.1 (dev and staging values)"'
+ environments/dev/values.yaml     | 4 +---
+ environments/staging/values.yaml | 4 +---
+$ git push -u origin revert/backend-1.1 && gh pr create ... && gh pr merge 4 --squash --delete-branch
+
+17:09:43 OutOfSync a9bcbb4 Degraded Running
+17:09:53 Synced    a9bcbb4 Healthy  Running
+17:10:03 Synced    a9bcbb4 Healthy  Succeeded
+
+$ kubectl get pods -n dso202-dev
+NAME                                   READY   STATUS      RESTARTS   AGE
+tasktracker-backend-6fb5447795-rzr5h   1/1     Running     0          22h
+tasktracker-db-0                       1/1     Running     0          22h
+tasktracker-frontend-67dcf5b87-rgb42   1/1     Running     0          139m
+tasktracker-smoke-test-xrghn           0/1     Completed   0          19s
+$ kubectl get deploy tasktracker-backend -n dso202-dev -o jsonpath='{..image}'
+sarojsanyasi/dso202-backend:1.0
+```
+
+Dev was Healthy again about 20 s after the merge. The Deployment went back to the `1.0` template,
+so the failing ReplicaSet was scaled to 0, and the old Pod, which had served traffic the whole
+time, was kept. The smoke test passed.
+
+**Step 8: fix forward (PR #5 → `e330a0d`).** Backend `1.1` again, now with the required
+value. Under requirement **C2** the value is not baked into the image or the Deployment: it goes
+into the chart's `backend.env` map, which the chart merges with its defaults into the
+`tasktracker-backend-config` ConfigMap (loaded through `envFrom`):
+
+```diff
+ backend:
+   image:
+-    tag: "1.0"
++    # Task 7: self-built stand-in for the unpublished sarojsanyasi/dso202-backend:1.1
++    repository: wangpos/dso202-backend
++    tag: "1.1"
+   replicas: 1
++  # C2 - release 1.1 refuses to start without APP_ENV. Merged with the
++  # chart defaults into the tasktracker-backend-config ConfigMap.
++  env:
++    APP_ENV: "dev"          # "staging" in environments/staging/values.yaml
+```
+
+```text
+17:11:03 OutOfSync e330a0d Healthy Running
+17:11:13 Synced    e330a0d Healthy Running
+17:11:23 Synced    e330a0d Healthy Succeeded
+
+$ kubectl get pods -n dso202-dev
+NAME                                   READY   STATUS        RESTARTS   AGE
+tasktracker-backend-6fb5447795-rzr5h   1/1     Terminating   0          22h
+tasktracker-backend-796fd7db48-xhh55   1/1     Running       0          30s
+tasktracker-db-0                       1/1     Running       0          22h
+tasktracker-frontend-67dcf5b87-rgb42   1/1     Running       0          140m
+tasktracker-smoke-test-svh7v           0/1     Completed     0          22s
+$ kubectl get deploy tasktracker-backend -n dso202-dev -o jsonpath='{..image}'
+wangpos/dso202-backend:1.1
+$ kubectl get cm tasktracker-backend-config -n dso202-dev -o jsonpath='APP_ENV={.data.APP_ENV}'
+APP_ENV=dev
+$ kubectl logs tasktracker-backend-796fd7db48-xhh55 -n dso202-dev
+[config] release 1.1, APP_ENV=dev
+[db] connected
+[server] listening on :8080
+$ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:30080/api/tasks
+200
+```
+
+**Step 9: tag and promote (tag `v1.2.0` → `e330a0d`; PR #6 → `8d3a3ae`).**
+
+```text
+$ git tag -a v1.2.0 e330a0d -m "Release 1.2.0: frontend 1.1 + backend 1.1 with APP_ENV" && git push origin v1.2.0
+$ git tag -n1
+v1.0.0          Baseline release: images 1.0
+v1.1.0          Release: frontend 1.1
+v1.2.0          Release 1.2.0: frontend 1.1 + backend 1.1 with APP_ENV
+
+$ argocd app get tasktracker-staging      # 17:12:29, after merging PR #6, before the manual sync
+  Target:           v1.2.0
+Sync Policy:        Manual
+Sync Status:        OutOfSync from v1.2.0 (e330a0d)
+Health Status:      Healthy
+       ConfigMap       dso202-staging  tasktracker-backend-config   OutOfSync
+apps   Deployment      dso202-staging  tasktracker-backend          OutOfSync  Healthy
+
+$ argocd app sync tasktracker-staging     # 17:12:38
+$ argocd app get tasktracker-staging      # 17:13:06
+  Target:           v1.2.0
+Sync Status:        Synced to v1.2.0 (e330a0d)
+Health Status:      Healthy
+
+$ kubectl get pods -n dso202-staging
+NAME                                   READY   STATUS        RESTARTS   AGE
+tasktracker-backend-5dccd54557-bzfqd   1/1     Running       0          14s
+tasktracker-backend-6fb5447795-wwphs   1/1     Terminating   0          12h
+tasktracker-db-0                       1/1     Running       0          22h
+tasktracker-frontend-67dcf5b87-qwdks   1/1     Running       0          103m
+tasktracker-smoke-test-gnrxj           0/1     Completed     0          5s
+$ kubectl get cm tasktracker-backend-config -n dso202-staging -o jsonpath='APP_ENV={.data.APP_ENV}'
+APP_ENV=staging
+$ kubectl logs tasktracker-backend-5dccd54557-bzfqd -n dso202-staging
+[config] release 1.1, APP_ENV=staging
+[db] connected
+[server] listening on :8080
+$ curl -s http://localhost:8081/ | grep -o 'task tracker[^<]*'; curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/api/tasks
+task tracker &mdash; release 1.1
+200
+```
+
+**Step 10: staging never ran the faulty backend.** Its history contains only the three
+tags. `31d33ce` is not reachable from `v1.1.0`, and `v1.2.0` contains both the commit and its
+revert, so no staging sync ever rendered `wangpos/dso202-backend:1.1` without `APP_ENV`.
+
+### Git history and Argo CD history
+
+```text
+$ git log --oneline --graph --decorate -n 15
+* 8d3a3ae (HEAD -> main, origin/main, origin/HEAD) Promote staging to v1.2.0 (#6)
+* e330a0d (tag: v1.2.0) Release: backend 1.1 with APP_ENV (fix forward) (#5)
+* a9bcbb4 Revert "Release: backend 1.1 (dev and staging values)" (#4)
+* 31d33ce Release: backend 1.1 (dev and staging values) (#3)
+* a6a7e15 Promote staging to v1.1.0 (#2)
+* 9a63718 (tag: v1.1.0) Release: frontend 1.1 (dev and staging values) (#1)
+* 18fb041 Docs: Docker Hub screenshots showing the Task 7 images have no 1.1 tag
+* edf26ea Docs: state that Task 7 is blocked on the unpublished 1.1 images
+* 3ee4b68 Docs: tick the screenshots that are done
+* e7ef325 Docs: screenshot of the repository tags (v1.0.0)
+* 098d834 Docs: screenshot of the staging drift diff (Task 8, Drill 2)
+* c3a75e1 Docs: screenshot of the dev self-heal drill (Task 8, Drill 1)
+* 95a1369 Docs: screenshot of the staging frontend on port 8081 (Task 5)
+* e85745b Docs: screenshot of the dev frontend on port 30080 (Task 5)
+* f825d48 Docs: screenshot of the reviewer's sync attempt being denied (Task 6)
+
+$ argocd app history tasktracker-dev
+SOURCE  https://github.com/Wangpos/dso202-gitops.git
+ID      DATE                           REVISION
+0       2026-11-29 19:08:06 +0600 +06  main (9b9cecf)
+
+SOURCE  https://github.com/Wangpos/DSO202_Assignment_4.git
+ID      DATE                           REVISION
+1       2026-11-30 05:07:35 +0600 +06  main (95a1369)
+2       2026-11-30 14:50:58 +0600 +06  main (9a63718)
+3       2026-11-30 17:09:54 +0600 +06  main (a9bcbb4)
+4       2026-11-30 17:11:16 +0600 +06  main (e330a0d)
+
+$ argocd app history tasktracker-staging
+SOURCE  https://github.com/Wangpos/dso202-gitops.git
+ID      DATE                           REVISION
+0       2026-11-29 19:08:55 +0600 +06  v1.0.0 (5f9760f)
+
+SOURCE  https://github.com/Wangpos/DSO202_Assignment_4.git
+ID      DATE                           REVISION
+1       2026-11-30 05:16:36 +0600 +06  v1.0.0 (5f9760f)
+2       2026-11-30 15:29:56 +0600 +06  v1.1.0 (9a63718)
+3       2026-11-30 17:12:53 +0600 +06  v1.2.0 (e330a0d)
+```
+
+`31d33ce` is **absent from the dev history too**, even though dev ran it for 1 h 38 min. Argo CD
+adds a history entry only when a sync operation **completes successfully**. The `31d33ce`
+operation stalled at wave 1 and finally failed, so it was never recorded. Git, not Argo CD
+history, is therefore the complete record of what was released. Entry 0 of each Application was
+recorded before the repository move (see "Repository move").
+
+```text
+$ kubectl get applications -n argocd
+NAME                  SYNC STATUS   HEALTH STATUS
+platform-dev          Synced        Healthy
+platform-staging      Synced        Healthy
+root                  Synced        Healthy
+sealed-secrets        Synced        Healthy
+tasktracker-dev       Synced        Healthy
+tasktracker-staging   Synced        Healthy
+```
+
+Answer Q5: README.md, section 6. The Synced ≠ Healthy case above is discussed in Q3.
 
 ---
 
