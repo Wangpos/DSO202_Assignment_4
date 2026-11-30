@@ -1132,6 +1132,13 @@ sarojsanyasi/dso202-backend  count=1 tags=1.0 (pushed 2026-08-18)
 sarojsanyasi/dso202-db  count=1 tags=1.0 (pushed 2026-08-18)
 ```
 
+**Screenshots:** the Docker Hub pages for the two images Task 7 needs, both on 30 November 2026.
+Each lists `1.0` as its only tag, "Updated 3 months ago".
+
+![dso202-frontend on Docker Hub: only tag 1.0](screenshots/task7-dockerhub-frontend-1.0-only.png)
+
+![dso202-backend on Docker Hub: only tag 1.0](screenshots/task7-dockerhub-backend-1.0-only.png)
+
 The instructor has been asked to publish the `1.1` images or to allow an alternative (for example,
 self-built `1.1` images). The work that Task 7 needs is otherwise in place: dev follows `main`
 automatically, staging is promoted by moving its tag in `argocd/applications/tasktracker-staging.yaml`
