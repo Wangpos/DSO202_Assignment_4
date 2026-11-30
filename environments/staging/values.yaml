@@ -24,7 +24,9 @@ backend:
 
 frontend:
   image:
-    tag: "1.0"
+    # Task 7: self-built stand-in for the unpublished sarojsanyasi/dso202-frontend:1.1
+    repository: wangpos/dso202-frontend
+    tag: "1.1"
   replicas: 1
   service:
     # C10 - not mapped by kind; reached with 'kubectl port-forward' on 8081.
