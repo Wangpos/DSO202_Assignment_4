@@ -374,7 +374,7 @@ Orphaned Resources:          disabled
 
 The tracking id `root:argoproj.io/AppProject:argocd/dso202` and the `AppProject/dso202` row in
 `argocd app get root` show that `dso202` was created by the root Application; `platform` carries
-no tracking id because it was applied by hand. Answer Q1: README.md, section 6.
+no tracking id because it was applied by hand. Answer Q1: README.md, section 7.
 
 **Screenshot:** the `root` Application tree: five child Applications and the `dso202` AppProject, all created from `argocd/` in Git.
 
@@ -550,7 +550,7 @@ $ git status --short --ignored
 ?? charts/tasktracker/templates/smoke-test-job.yaml
 ```
 
-Answer Q2: README.md, section 6.
+Answer Q2: README.md, section 7.
 
 ---
 
@@ -998,7 +998,7 @@ argoproj.io  Application  argocd     sealed-secrets       Synced  Healthy
 `tasktracker-staging` as `Missing`. Argo CD v3.5.6 does not let a child in `Missing` health lower
 the parent's health (the brief expected `Progressing`). `Progressing` does propagate: see 18:40:46
 in the watch above, when the root went `Synced`/`Progressing` while `tasktracker-dev` rolled out.
-Answer Q3: README.md, section 6.
+Answer Q3: README.md, section 7.
 
 **Screenshot:** `tasktracker-dev` Healthy and Synced to `main`: ConfigMaps, Services, ServiceAccounts, the two Deployments with their ReplicaSets and Pods, the database StatefulSet with `tasktracker-db-0`, and the PostSync `tasktracker-smoke-test` hook Job (anchor icon) whose Pod completed.
 
@@ -1110,7 +1110,7 @@ CURRENT  NAME            SERVER
 
 ![reviewer sync attempt denied](screenshots/task6-reviewer-sync-denied.png)
 
-Answer Q4: README.md, section 6.
+Answer Q4: README.md, section 7.
 
 ---
 
@@ -1539,7 +1539,7 @@ tasktracker-dev       Synced        Healthy
 tasktracker-staging   Synced        Healthy
 ```
 
-Answer Q5: README.md, section 6. The Synced ≠ Healthy case above is discussed in Q3.
+Answer Q5: README.md, section 7. The Synced ≠ Healthy case above is discussed in Q3.
 
 ---
 
@@ -1994,7 +1994,7 @@ NAME                      CREATED
 sealed-secrets-keyvnqvq   2026-11-29T13:06:35Z
 ```
 
-Answer Q6: README.md, section 6.
+Answer Q6: README.md, section 7.
 
 ---
 
