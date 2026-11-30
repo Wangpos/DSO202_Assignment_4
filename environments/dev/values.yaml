@@ -18,9 +18,7 @@ database:
 
 backend:
   image:
-    # Task 7: self-built stand-in for the unpublished sarojsanyasi/dso202-backend:1.1
-    repository: wangpos/dso202-backend
-    tag: "1.1"
+    tag: "1.0"
   replicas: 1
 
 frontend:
