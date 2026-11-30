@@ -19,8 +19,14 @@ database:
 
 backend:
   image:
-    tag: "1.0"
+    # Task 7: self-built stand-in for the unpublished sarojsanyasi/dso202-backend:1.1
+    repository: wangpos/dso202-backend
+    tag: "1.1"
   replicas: 1
+  # C2 - release 1.1 refuses to start without APP_ENV. Merged with the
+  # chart defaults into the tasktracker-backend-config ConfigMap.
+  env:
+    APP_ENV: "staging"
 
 frontend:
   image:
